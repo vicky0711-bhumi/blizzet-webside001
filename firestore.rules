@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVE HELPERS ====================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'baldaniyajayraj2025@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field) {
+      return !(field in data) || (data[field] is number);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    function isOptionalStringList(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxLen &&
+        (data[field].size() == 0 || data[field][0] is string)
+      );
+    }
+
+    function isOptionalMapList(data, field, maxLen) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxLen &&
+        (data[field].size() == 0 || data[field][0] is map)
+      );
+    }
+
+    // ==================== ENTITY VALIDATION BLUEPRINTS ====================
+    function isValidProduct(data) {
+      let requiredKeys = [
+        'id', 'name', 'category', 'categoryLabel', 'gender', 'ageGroup',
+        'price', 'originalPrice', 'discountPercent', 'image', 'rating',
+        'reviewsCount', 'description', 'fabric', 'fit', 'sizes', 'colors',
+        'inStock', 'stockCount', 'features', 'careInstructions', 'updatedAt'
+      ];
+      let allowedKeys = [
+        'id', 'handle', 'name', 'category', 'categoryLabel', 'shopifyCategory',
+        'productType', 'tags', 'gender', 'ageGroup', 'price', 'originalPrice',
+        'costPerItem', 'discountPercent', 'image', 'secondaryImage',
+        'galleryImages', 'imageAltText', 'rating', 'reviewsCount', 'description',
+        'fabric', 'fit', 'sizes', 'colors', 'status', 'publishedOnOnlineStore',
+        'vendor', 'sku', 'barcode', 'chargeTax', 'taxCode', 'weightGrams',
+        'weightUnit', 'requiresShipping', 'fulfillmentService',
+        'continueSellingOutOfStock', 'seoTitle', 'seoDescription', 'variants',
+        'isNew', 'isBestSeller', 'isSale', 'inStock', 'stockCount', 'features',
+        'careInstructions', 'updatedAt'
+      ];
+      return (
+        data.keys().hasAll(requiredKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 240 &&
+        data.category in ['rompers', 'dresses', 'overalls', 'knitwear', 'tees', 'sets'] &&
+        data.categoryLabel is string && data.categoryLabel.size() <= 120 &&
+        data.gender in ['boys', 'girls', 'unisex'] &&
+        data.ageGroup in ['0-24M', '2-4Y', '4-8Y', 'all'] &&
+        data.price is number && data.price >= 0 &&
+        data.originalPrice is number && data.originalPrice >= 0 &&
+        data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100 &&
+        data.image is string && data.image.size() <= 2000 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.reviewsCount is number && data.reviewsCount >= 0 &&
+        data.description is string && data.description.size() <= 60000 &&
+        data.fabric is string && data.fabric.size() <= 500 &&
+        data.fit is string && data.fit.size() <= 300 &&
+        data.sizes is list && data.sizes.size() <= 40 && (data.sizes.size() == 0 || data.sizes[0] is string) &&
+        data.colors is list && data.colors.size() <= 40 && (data.colors.size() == 0 || data.colors[0] is map) &&
+        data.inStock is bool &&
+        data.stockCount is number && data.stockCount >= 0 &&
+        data.features is list && data.features.size() <= 30 && (data.features.size() == 0 || data.features[0] is string) &&
+        data.careInstructions is string && data.careInstructions.size() <= 1000 &&
+        data.updatedAt == request.time &&
+        isOptionalString(data, 'handle', 200) &&
+        isOptionalString(data, 'shopifyCategory', 240) &&
+        isOptionalString(data, 'productType', 120) &&
+        isOptionalStringList(data, 'tags', 60) &&
+        isOptionalNumber(data, 'costPerItem') &&
+        isOptionalString(data, 'secondaryImage', 2000) &&
+        isOptionalStringList(data, 'galleryImages', 50) &&
+        isOptionalString(data, 'imageAltText', 300) &&
+        (!('status' in data) || data.status in ['active', 'draft', 'archived']) &&
+        isOptionalBool(data, 'publishedOnOnlineStore') &&
+        isOptionalString(data, 'vendor', 160) &&
+        isOptionalString(data, 'sku', 120) &&
+        isOptionalString(data, 'barcode', 120) &&
+        isOptionalBool(data, 'chargeTax') &&
+        isOptionalString(data, 'taxCode', 120) &&
+        isOptionalNumber(data, 'weightGrams') &&
+        isOptionalString(data, 'weightUnit', 20) &&
+        isOptionalBool(data, 'requiresShipping') &&
+        isOptionalString(data, 'fulfillmentService', 80) &&
+        isOptionalBool(data, 'continueSellingOutOfStock') &&
+        isOptionalString(data, 'seoTitle', 300) &&
+        isOptionalString(data, 'seoDescription', 600) &&
+        isOptionalMapList(data, 'variants', 250) &&
+        isOptionalBool(data, 'isNew') &&
+        isOptionalBool(data, 'isBestSeller') &&
+        isOptionalBool(data, 'isSale')
+      );
+    }
+
+    function isValidCollection(data) {
+      let requiredKeys = ['id', 'title', 'handle', 'type', 'conditions', 'productIds', 'updatedAt'];
+      let allowedKeys = [
+        'id', 'title', 'handle', 'description', 'image', 'type',
+        'conditions', 'productIds', 'salesChannels', 'publishedOnOnlineStore',
+        'categoryKey', 'createdAt', 'updatedAt'
+      ];
+      return (
+        data.keys().hasAll(requiredKeys) &&
+        data.keys().hasOnly(allowedKeys) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 160 &&
+        data.type in ['manual', 'smart'] &&
+        data.conditions is list && data.conditions.size() <= 25 && (data.conditions.size() == 0 || data.conditions[0] is map) &&
+        data.productIds is list && data.productIds.size() <= 500 && (data.productIds.size() == 0 || data.productIds[0] is string) &&
+        data.updatedAt == request.time &&
+        isOptionalString(data, 'description', 2000) &&
+        isOptionalString(data, 'image', 2000) &&
+        isOptionalNumber(data, 'salesChannels') &&
+        isOptionalBool(data, 'publishedOnOnlineStore') &&
+        isOptionalString(data, 'categoryKey', 80) &&
+        isOptionalString(data, 'createdAt', 64)
+      );
+    }
+
+    function isValidStoreConfig(configId, data) {
+      return (
+        data.docKey == configId &&
+        data.updatedAt == request.time &&
+        (
+          (configId == 'meta' &&
+            data.keys().hasAll(['docKey', 'catalogInitialized', 'collectionsInitialized', 'updatedAt']) &&
+            data.keys().hasOnly(['docKey', 'catalogInitialized', 'collectionsInitialized', 'productCount', 'updatedAt']) &&
+            data.catalogInitialized is bool &&
+            data.collectionsInitialized is bool &&
+            isOptionalNumber(data, 'productCount')
+          ) ||
+          (configId == 'banners' &&
+            data.keys().hasAll(['docKey', 'items', 'updatedAt']) &&
+            data.keys().hasOnly(['docKey', 'items', 'updatedAt']) &&
+            data.items is list && data.items.size() <= 30 && (data.items.size() == 0 || data.items[0] is map)
+          ) ||
+          (configId == 'menus' &&
+            data.keys().hasAll(['docKey', 'items', 'updatedAt']) &&
+            data.keys().hasOnly(['docKey', 'items', 'updatedAt']) &&
+            data.items is list && data.items.size() <= 20 && (data.items.size() == 0 || data.items[0] is map)
+          ) ||
+          (configId == 'marketing' &&
+            data.keys().hasAll(['docKey', 'promoBarItems', 'promos', 'autoBundles', 'updatedAt']) &&
+            data.keys().hasOnly(['docKey', 'promoBarItems', 'promos', 'autoBundles', 'updatedAt']) &&
+            data.promoBarItems is list && data.promoBarItems.size() <= 30 && (data.promoBarItems.size() == 0 || data.promoBarItems[0] is map) &&
+            data.promos is list && data.promos.size() <= 100 && (data.promos.size() == 0 || data.promos[0] is map) &&
+            data.autoBundles is list && data.autoBundles.size() <= 50 && (data.autoBundles.size() == 0 || data.autoBundles[0] is map)
+          ) ||
+          (configId == 'settings' &&
+            data.keys().hasAll(['docKey', 'storeName', 'supportEmail', 'logoUrl', 'announcementEnabled', 'countdown', 'shippingMethods', 'updatedAt']) &&
+            data.keys().hasOnly(['docKey', 'storeName', 'supportEmail', 'logoUrl', 'announcementEnabled', 'countdown', 'shippingMethods', 'domains', 'policies', 'updatedAt']) &&
+            data.storeName is string && data.storeName.size() <= 120 &&
+            data.supportEmail is string && data.supportEmail.size() <= 254 &&
+            data.logoUrl is string && data.logoUrl.size() <= 2000 &&
+            data.announcementEnabled is bool &&
+            data.countdown is map &&
+            data.shippingMethods is list && data.shippingMethods.size() <= 20 && (data.shippingMethods.size() == 0 || data.shippingMethods[0] is map) &&
+            isOptionalMapList(data, 'domains', 30) &&
+            (!('policies' in data) || data.policies is map)
+          ) ||
+          (configId == 'preferences' &&
+            data.keys().hasAll(['docKey', 'privateMode', 'b2bOnly', 'socialImage', 'seoTitle', 'seoDescription', 'autoHreflang', 'autoRedirectRegion', 'autoRedirectLanguage', 'updatedAt']) &&
+            data.keys().hasOnly(['docKey', 'privateMode', 'b2bOnly', 'socialImage', 'seoTitle', 'seoDescription', 'autoHreflang', 'autoRedirectRegion', 'autoRedirectLanguage', 'updatedAt']) &&
+            data.privateMode is bool &&
+            data.b2bOnly is bool &&
+            data.socialImage is string && data.socialImage.size() <= 2000 &&
+            data.seoTitle is string && data.seoTitle.size() <= 300 &&
+            data.seoDescription is string && data.seoDescription.size() <= 600 &&
+            data.autoHreflang is bool &&
+            data.autoRedirectRegion is bool &&
+            data.autoRedirectLanguage is bool
+          ) ||
+          (configId == 'pixels' &&
+            data.keys().hasAll(['docKey', 'facebook', 'google', 'updatedAt']) &&
+            data.keys().hasOnly(['docKey', 'facebook', 'google', 'updatedAt']) &&
+            data.facebook is list && data.facebook.size() <= 30 && (data.facebook.size() == 0 || data.facebook[0] is map) &&
+            data.google is list && data.google.size() <= 30 && (data.google.size() == 0 || data.google[0] is map)
+          )
+        )
+      );
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // Admins allowlist: read own role only; zero client writes
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Public Storefront Products (non-PII catalog) — Admin-only writes
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && incoming().id == productId;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'handle', 'name', 'category', 'categoryLabel', 'shopifyCategory',
+          'productType', 'tags', 'gender', 'ageGroup', 'price', 'originalPrice',
+          'costPerItem', 'discountPercent', 'image', 'secondaryImage',
+          'galleryImages', 'imageAltText', 'rating', 'reviewsCount', 'description',
+          'fabric', 'fit', 'sizes', 'colors', 'status', 'publishedOnOnlineStore',
+          'vendor', 'sku', 'barcode', 'chargeTax', 'taxCode', 'weightGrams',
+          'weightUnit', 'requiresShipping', 'fulfillmentService',
+          'continueSellingOutOfStock', 'seoTitle', 'seoDescription', 'variants',
+          'isNew', 'isBestSeller', 'isSale', 'inStock', 'stockCount', 'features',
+          'careInstructions', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Public Storefront Collections (non-PII catalog) — Admin-only writes
+    match /collections/{collectionId} {
+      allow get: if isValidId(collectionId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(collectionId) && isValidCollection(incoming()) && incoming().id == collectionId;
+      allow update: if isAdmin() && isValidId(collectionId) && isValidCollection(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'handle', 'description', 'image', 'type',
+          'conditions', 'productIds', 'salesChannels', 'publishedOnOnlineStore',
+          'categoryKey', 'createdAt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(collectionId);
+    }
+
+    // Public Non-Secret Store Config (meta, banners, menus, marketing, settings, preferences, pixels)
+    match /store_config/{configId} {
+      allow get: if isValidId(configId) && configId in ['meta', 'banners', 'menus', 'marketing', 'settings', 'preferences', 'pixels'];
+      allow list: if resource.data.docKey in ['meta', 'banners', 'menus', 'marketing', 'settings', 'preferences', 'pixels'];
+      allow create: if isAdmin() && isValidId(configId) && isValidStoreConfig(configId, incoming());
+      allow update: if isAdmin() && isValidId(configId) && isValidStoreConfig(configId, incoming()) &&
+        incoming().docKey == existing().docKey &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'catalogInitialized', 'collectionsInitialized', 'productCount',
+          'items', 'promoBarItems', 'promos', 'autoBundles',
+          'storeName', 'supportEmail', 'logoUrl', 'announcementEnabled',
+          'countdown', 'shippingMethods', 'domains', 'policies',
+          'privateMode', 'b2bOnly', 'socialImage', 'seoTitle', 'seoDescription',
+          'autoHreflang', 'autoRedirectRegion', 'autoRedirectLanguage',
+          'facebook', 'google', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+  }
+}

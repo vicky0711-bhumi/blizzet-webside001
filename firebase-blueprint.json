@@ -1,0 +1,326 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Public storefront product catalog item synced across all platforms.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "enum": ["rompers", "dresses", "overalls", "knitwear", "tees", "sets"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "shopifyCategory": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "productType": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded up to 60 tags"
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["boys", "girls", "unisex"]
+        },
+        "ageGroup": {
+          "type": "string",
+          "enum": ["0-24M", "2-4Y", "4-8Y", "all"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "originalPrice": {
+          "type": "number"
+        },
+        "costPerItem": {
+          "type": "number"
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "secondaryImage": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Bounded up to 50 image URLs"
+        },
+        "imageAltText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewsCount": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "fabric": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "fit": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "sizes": {
+          "type": "array",
+          "description": "Bounded up to 40 size labels"
+        },
+        "colors": {
+          "type": "array",
+          "description": "Bounded up to 40 color objects"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "draft", "archived"]
+        },
+        "publishedOnOnlineStore": {
+          "type": "boolean"
+        },
+        "vendor": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "barcode": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "chargeTax": {
+          "type": "boolean"
+        },
+        "taxCode": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "weightGrams": {
+          "type": "number"
+        },
+        "weightUnit": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "requiresShipping": {
+          "type": "boolean"
+        },
+        "fulfillmentService": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "continueSellingOutOfStock": {
+          "type": "boolean"
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "seoDescription": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "variants": {
+          "type": "array",
+          "description": "Bounded up to 250 variants"
+        },
+        "isNew": {
+          "type": "boolean"
+        },
+        "isBestSeller": {
+          "type": "boolean"
+        },
+        "isSale": {
+          "type": "boolean"
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "stockCount": {
+          "type": "number"
+        },
+        "features": {
+          "type": "array",
+          "description": "Bounded up to 30 feature bullets"
+        },
+        "careInstructions": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "categoryLabel",
+        "gender",
+        "ageGroup",
+        "price",
+        "originalPrice",
+        "discountPercent",
+        "image",
+        "rating",
+        "reviewsCount",
+        "description",
+        "fabric",
+        "fit",
+        "sizes",
+        "colors",
+        "inStock",
+        "stockCount",
+        "features",
+        "careInstructions",
+        "updatedAt"
+      ]
+    },
+    "StoreCollection": {
+      "title": "StoreCollection",
+      "description": "Manual or smart storefront collection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "type": {
+          "type": "string",
+          "enum": ["manual", "smart"]
+        },
+        "conditions": {
+          "type": "array",
+          "description": "Bounded up to 25 smart conditions"
+        },
+        "productIds": {
+          "type": "array",
+          "description": "Bounded up to 500 product IDs"
+        },
+        "salesChannels": {
+          "type": "number"
+        },
+        "publishedOnOnlineStore": {
+          "type": "boolean"
+        },
+        "categoryKey": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "handle", "type", "conditions", "productIds", "updatedAt"]
+    },
+    "StoreConfigDoc": {
+      "title": "StoreConfigDoc",
+      "description": "Non-secret public storefront configuration documents (meta, banners, menus, marketing, settings, preferences, pixels).",
+      "type": "object",
+      "properties": {
+        "docKey": {
+          "type": "string",
+          "enum": ["meta", "banners", "menus", "marketing", "settings", "preferences", "pixels"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["docKey", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted server-managed admin allowlist document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Published and draft products managed by admin and streamed in real time to storefronts."
+    },
+    "/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/StoreCollection" },
+      "description": "Storefront collections synced in real time across all platforms."
+    },
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfigDoc" },
+      "description": "Public non-secret singleton configuration docs: meta, banners, menus, marketing, settings, preferences, pixels."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Admin role documents for RBAC checks; read-only from clients."
+    }
+  }
+}
